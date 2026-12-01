@@ -129,12 +129,12 @@ mutable struct ProbabilisticStack{
  end
 
 
-const Stack{modelnames, inp_scitype, tg_scitype} = Union{
+const StackType{modelnames, inp_scitype, tg_scitype} = Union{
     DeterministicStack{modelnames, inp_scitype, tg_scitype},
     ProbabilisticStack{modelnames, inp_scitype, tg_scitype}
 }
 
-function stack_constructor(
+function Stack(
     ;metalearner=nothing,
     resampling=CV(),
     measure=nothing,
@@ -190,9 +190,7 @@ function stack_constructor(
     return stack
 end
 
-Stack(args...; kwargs...) = stack_constructor(args...; kwargs...)
-
-function MMI.clean!(stack::Stack{modelnames, inp_scitype, tg_scitype}) where {
+function MMI.clean!(stack::StackType{modelnames, inp_scitype, tg_scitype}) where {
     modelnames,
     inp_scitype,
     tg_scitype
@@ -235,11 +233,11 @@ function MMI.clean!(stack::Stack{modelnames, inp_scitype, tg_scitype}) where {
 end
 
 
-Base.propertynames(::Stack{modelnames}) where modelnames =
+Base.propertynames(::StackType{modelnames}) where modelnames =
     tuple(:metalearner, :resampling, :measures, :cache, :acceleration, modelnames...)
 
 
-function Base.getproperty(stack::Stack{modelnames}, name::Symbol) where modelnames
+function Base.getproperty(stack::StackType{modelnames}, name::Symbol) where modelnames
     name === :metalearner && return getfield(stack, :metalearner)
     name === :resampling && return getfield(stack, :resampling)
     name == :measures && return getfield(stack, :measures)
@@ -249,11 +247,11 @@ function Base.getproperty(stack::Stack{modelnames}, name::Symbol) where modelnam
     for j in eachindex(modelnames)
         name === modelnames[j] && return models[j]
     end
-    error("type Stack has no property $name")
+    error("type StackType has no property $name")
 end
 
 
-function Base.setproperty!(stack::Stack{modelnames}, _name::Symbol, val) where modelnames
+function Base.setproperty!(stack::StackType{modelnames}, _name::Symbol, val) where modelnames
     _name === :metalearner && return setfield!(stack, :metalearner, val)
     _name === :resampling && return setfield!(stack, :resampling, val)
     _name === :measures && return setfield!(stack, :measures, val)
@@ -261,25 +259,25 @@ function Base.setproperty!(stack::Stack{modelnames}, _name::Symbol, val) where m
     _name === :acceleration && return setfield!(stack, :acceleration, val)
     idx = findfirst(==(_name), modelnames)
     idx isa Nothing || return getfield(stack, :models)[idx] = val
-    error("type Stack has no property $name")
+    error("type StackType has no property $name")
 end
 
 
 # # TRAITS
 
-MMI.target_scitype(::Type{<:Stack{modelnames, input_scitype, target_scitype}}) where
+MMI.target_scitype(::Type{<:StackType{modelnames, input_scitype, target_scitype}}) where
     {modelnames, input_scitype, target_scitype} = target_scitype
 
 
-MMI.input_scitype(::Type{<:Stack{modelnames, input_scitype, target_scitype}}) where
+MMI.input_scitype(::Type{<:StackType{modelnames, input_scitype, target_scitype}}) where
     {modelnames, input_scitype, target_scitype} = input_scitype
 
-MMI.constructor(::Type{<:Stack}) = stack_constructor
-MLJBase.load_path(::Type{<:Stack}) = "MLJBase.Stack"
-MLJBase.package_name(::Type{<:Stack}) = "MLJBase"
-MLJBase.package_uuid(::Type{<:Stack}) = "a7f614a8-145f-11e9-1d2a-a57a1082229d"
-MLJBase.package_url(::Type{<:Stack}) = "https://github.com/JuliaAI/MLJBase.jl"
-MLJBase.package_license(::Type{<:Stack}) = "MIT"
+MMI.constructor(::Type{<:StackType}) = Stack
+MLJBase.load_path(::Type{<:StackType}) = "MLJBase.Stack"
+MLJBase.package_name(::Type{<:StackType}) = "MLJBase"
+MLJBase.package_uuid(::Type{<:StackType}) = "a7f614a8-145f-11e9-1d2a-a57a1082229d"
+MLJBase.package_url(::Type{<:StackType}) = "https://github.com/JuliaAI/MLJBase.jl"
+MLJBase.package_license(::Type{<:StackType}) = "MIT"
 
 ###########################################################
 ################# Node operations Methods #################
@@ -321,7 +319,7 @@ store_for_evaluation(
 
 """
     internal_stack_report(
-        m::Stack,
+        m::StackType,
         verbosity::Int,
         y::AbstractNode,
         folds_evaluations::Vararg{Nothing},
@@ -332,7 +330,7 @@ When measure/measures is a Nothing, the folds_evaluation won't have been filled 
 
 """
 internal_stack_report(
-    m::Stack,
+    m::StackType,
     verbosity::Int,
     tt_pairs,
     folds_evaluations::Vararg{Nothing},
@@ -340,7 +338,7 @@ internal_stack_report(
 
 """
     internal_stack_report(
-        m::Stack,
+        m::StackType,
         verbosity::Int,
         y::AbstractNode,
         folds_evaluations::Vararg{AbstractNode},
@@ -353,7 +351,7 @@ that can be evaluated later.
 
 """
 function internal_stack_report(
-    m::Stack,
+    m::StackType,
     verbosity::Int,
     tt_pairs,
     folds_evaluations::Vararg{AbstractNode}
@@ -365,7 +363,7 @@ end
 
 """
     internal_stack_report(
-        stack::Stack{modelnames,},
+        stack::StackType{modelnames,},
         verbosity::Int,
         y,
         folds_evaluations...
@@ -378,7 +376,7 @@ model_2, ...), ...)
 
 """
 function internal_stack_report(
-    stack::Stack{modelnames,},
+    stack::StackType{modelnames,},
     verbosity::Int,
     tt_pairs, # train_test_pairs
     folds_evaluations...
@@ -477,14 +475,14 @@ function check_stack_measures(stack, verbosity::Int, measures, y)
 end
 
 """
-    oos_set(m::Stack, folds::AbstractNode, Xs::Source, ys::Source)
+    oos_set(m::StackType, folds::AbstractNode, Xs::Source, ys::Source)
 
 This function is building the out-of-sample dataset that is later used by the `judge` for
 its own training. It also returns the folds_evaluations object if internal cross-validation
 results are requested.
 
 """
-function oos_set(m::Stack{modelnames}, Xs::Source, ys::Source, tt_pairs) where modelnames
+function oos_set(m::StackType{modelnames}, Xs::Source, ys::Source, tt_pairs) where modelnames
     Zval = []
     yval = []
     folds_evaluations = []
@@ -525,7 +523,7 @@ end
 ################# Prefit ##############
 #######################################
 
-function prefit(m::Stack{modelnames}, verbosity::Int, X, y) where modelnames
+function prefit(m::StackType{modelnames}, verbosity::Int, X, y) where modelnames
     check_stack_measures(m, verbosity, m.measures, y)
     tt_pairs = train_test_pairs(m.resampling, 1:nrows(y), X, y)
 
@@ -602,8 +600,8 @@ When training a machine bound to such an instance:
   to prepare out-of-sample predictions of the base learners.
 
 - `measures`: A measure or iterable over measures, to perform an internal
-  evaluation of the learners in the Stack while training. This is not for the
-  evaluation of the Stack itself.
+  evaluation of the learners in the stack while training. This is not for the
+  evaluation of the stack itself.
 
 - `cache`: Whether machines created in the learning network will cache data or not.
 
@@ -664,6 +662,5 @@ report(mach).cv_report
 """
 
 @doc DOC_STACK Stack
-@doc DOC_STACK stack_constructor
 @doc DOC_STACK ProbabilisticStack
 @doc DOC_STACK DeterministicStack
