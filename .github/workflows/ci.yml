@@ -61,7 +61,9 @@ jobs:
       - uses: julia-actions/setup-julia@v1
         with:
           version: '1'
-      - run: |
+      - env:
+          PR_HEAD_REF: ${{ github.head_ref }}
+        run: |
          julia -e '
            function set_environment_variable(name::AbstractString, value::AbstractString)
                github_env = ENV["GITHUB_ENV"]
@@ -77,7 +79,7 @@ jobs:
            ref_is_tag    = startswith(ref, "refs/tags/")
            if event_name == "pull_request"
                base_ref = "${{ github.base_ref }}"
-               head_ref = "${{ github.head_ref }}"
+               head_ref = get(ENV, "PR_HEAD_REF", "")
                base_repository = "${{ github.repository }}"
                head_repository = "${{ github.event.pull_request.head.repo.full_name }}"
                is_not_fork = base_repository == head_repository
