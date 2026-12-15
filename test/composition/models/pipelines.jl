@@ -34,10 +34,12 @@ MLJBase.training_losses(::MyDeterministic, report) = report.tlosses
 mutable struct MyProbabilistic <: Probabilistic
     x::Symbol
 end
+MLJBase.supports_class_weights(::Type{<:MyProbabilistic}) = true
 
 mutable struct MyUnsupervised <: Unsupervised
     x::Symbol
 end
+MLJBase.supports_weights(::Type{<:MyUnsupervised}) = true
 
 MLJBase.fit(::MyUnsupervised, args...) = nothing, nothing, nothing
 MLJBase.transform(m::MyUnsupervised, ::Any, Xnew) = fill(:ut, nrows(Xnew))
@@ -485,6 +487,42 @@ end
     mach = machine(p, X, y, w)
     fit!(mach, verbosity=0)
     @test predict(mach, X) == fill('m', 7)
+end
+
+@testset "pipeline weight checks" begin
+    X = (x = [1, 2, 3],)
+    y = categorical(["a", "b", "a"])
+    w = [1, 3, 1]
+    classes = Dict("a" => 1, "b" => 3)
+    pipe = Pipeline(identity, DeterministicConstantClassifier())
+    @test !supports_weights(pipe)
+    @test_logs machine(pipe, X, y)
+    @test_logs machine(pipe, X, y, w; scitype_check_level=0)
+    for level in (1, 2)
+        @test_logs (:warn, r"does not support sample weights") machine(
+            pipe, X, y, w; scitype_check_level=level
+        )
+    end
+    @test_throws ArgumentError machine(pipe, X, y, w; scitype_check_level=3)
+
+    # Only the supervised component receives weights, even if the transformer
+    # advertises support for sample weights.
+    pipe = Pipeline(MyUnsupervised(:u), MyProbabilistic(:p))
+    @test !supports_weights(pipe)
+    @test supports_class_weights(pipe)
+    @test_logs machine(pipe, X, y, classes)
+    @test_logs (:warn, r"does not support sample weights") machine(pipe, X, y, w)
+
+    # The supervised component can change without changing the pipeline type.
+    pipe = Pipeline(identity, ConstantClassifier())
+    @test supports_weights(pipe)
+    @test_logs machine(pipe, X, y, w)
+    @test !supports_class_weights(pipe)
+    @test_logs (:warn, r"does not support class weights") machine(pipe, X, y, classes)
+    pipe.constant_classifier = ConstantRegressor()
+    @test !supports_weights(pipe)
+    z = [1.0, 2.0, 3.0]
+    @test_logs (:warn, r"does not support sample weights") machine(pipe, X, z, w)
 end
 
 age = [23, 45, 34, 25, 67]
