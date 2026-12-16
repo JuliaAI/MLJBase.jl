@@ -622,7 +622,7 @@ MMI.constructor(::Type{<:SomePipeline}) = Pipeline
 function check(pipe::SupervisedPipeline, level, X, y, w::Source)
     level >= 1 || return true
     if w() isa AbstractVector && supports_weights(pipe) === false
-        kind = "sample"
+        kind = "per-observation"
     elseif w() isa AbstractDict && supports_class_weights(pipe) === false
         kind = "class"
     else

@@ -499,7 +499,7 @@ end
     @test_logs machine(pipe, X, y)
     @test_logs machine(pipe, X, y, w; scitype_check_level=0)
     for level in (1, 2)
-        @test_logs (:warn, r"does not support sample weights") machine(
+        @test_logs (:warn, r"does not support per-observation weights") machine(
             pipe, X, y, w; scitype_check_level=level
         )
     end
@@ -511,7 +511,7 @@ end
     @test !supports_weights(pipe)
     @test supports_class_weights(pipe)
     @test_logs machine(pipe, X, y, classes)
-    @test_logs (:warn, r"does not support sample weights") machine(pipe, X, y, w)
+    @test_logs (:warn, r"does not support per-observation weights") machine(pipe, X, y, w)
 
     # The supervised component can change without changing the pipeline type.
     pipe = Pipeline(identity, ConstantClassifier())
@@ -522,7 +522,7 @@ end
     pipe.constant_classifier = ConstantRegressor()
     @test !supports_weights(pipe)
     z = [1.0, 2.0, 3.0]
-    @test_logs (:warn, r"does not support sample weights") machine(pipe, X, z, w)
+    @test_logs (:warn, r"does not support per-observation weights") machine(pipe, X, z, w)
 end
 
 age = [23, 45, 34, 25, 67]
