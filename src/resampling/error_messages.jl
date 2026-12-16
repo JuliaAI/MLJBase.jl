@@ -95,3 +95,14 @@ const ERR_EMPTY_RESAMPLING_OPTION = ArgumentError(
         "`MLJ.ResamplingStrategy` or a vector (or tuple) of tuples "*
         "of the form `(train_rows, test_rows)`"
 )
+
+const ERR_TEST_ONLY_UNTRAINED = ArgumentError(
+    "`resampling=TestOnly()` needs a machine that is already trained, as in "*
+        "`fit!(mach, rows=train); evaluate!(mach, resampling=TestOnly(), rows=test)`. "*
+        "It cannot be used with `evaluate(model, data...)`, or in a `Resampler` "*
+        "or tuning, as these start with an untrained machine. "
+)
+
+const ERR_TEST_ONLY_ACCELERATION = ArgumentError(
+    "`resampling=TestOnly()` only supports `acceleration=CPU1()`. "
+)

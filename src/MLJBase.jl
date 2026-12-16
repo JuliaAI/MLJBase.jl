@@ -307,7 +307,7 @@ export TransformedTargetModel
 export Freezable
 
 # resampling.jl:
-export ResamplingStrategy, InSample, Holdout, CV, StratifiedCV, TimeSeriesCV,
+export ResamplingStrategy, InSample, TestOnly, Holdout, CV, StratifiedCV, TimeSeriesCV,
     evaluate!, Resampler, PerformanceEvaluation, CompactPerformanceEvaluation, describe
 
 # `MLJType` and the abstract `Model` subtypes are exported from within

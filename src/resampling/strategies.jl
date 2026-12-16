@@ -83,6 +83,47 @@ struct InSample <: ResamplingStrategy end
 train_test_pairs(::InSample, rows) = [(rows, rows),]
 
 # ----------------------------------------------------------------
+# TestOnly
+
+"""
+    test_only = TestOnly()
+
+Instantiate a `TestOnly` resampling strategy, for use in `evaluate!`. Use it to evaluate
+a machine that is already trained, on the rows given by the `rows` keyword argument,
+without training it again. If `rows` is not specified, all supplied rows are used.
+
+The machine must already be trained, and `acceleration` must be `CPU1()` (the default).
+So `TestOnly` cannot be used with `evaluate(model, data...)`, or in a `Resampler` or in
+tuning, because these always start with an untrained machine.
+
+# Example
+
+```julia
+using MLJBase, MLJModels
+
+X, y = make_blobs()  # a table and a vector
+model = ConstantClassifier()
+train, test = partition(eachindex(y), 0.7)  # train:test = 70:30
+
+mach = machine(model, X, y)
+fit!(mach, rows=train)
+evaluate!(mach, resampling=TestOnly(), rows=test, measure=brier_loss)
+```
+
+"""
+struct TestOnly <: ResamplingStrategy end
+
+train_test_pairs(::TestOnly, rows) = [(Int[], rows),]
+
+# extra checks for strategies that need them; the fallback does nothing:
+_check_resampling(resampling, mach, acceleration) = nothing
+function _check_resampling(::TestOnly, mach, acceleration)
+    mach.state == 0 && throw(ERR_TEST_ONLY_UNTRAINED)
+    acceleration isa CPU1 || throw(ERR_TEST_ONLY_ACCELERATION)
+    return nothing
+end
+
+# ----------------------------------------------------------------
 # Holdout
 
 """

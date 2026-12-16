@@ -771,7 +771,9 @@ function evaluate!(
     function fit_and_extract_on_fold(mach, k, per_observation_flag)
 #        debug = Any[]                # debugging line (1 of 4)
         train, test = resampling[k]
-        fit!(mach; rows=train, verbosity=verbosity - 1, force=force)
+        # an empty `train` (as for `TestOnly`) means: use the machine as it is
+        train isa AbstractVector && isempty(train) ||
+            fit!(mach; rows=train, verbosity=verbosity - 1, force=force)
         ntest = MLJBase.nrows(test)
         # build a dictionary of predictions keyed on the operations
         # that appear (`predict`, `predict_mode`, etc):
@@ -926,8 +928,13 @@ function evaluate!(
     rows,
     verbosity,
     repeats,
+    measures,
+    operations,
+    acceleration,
     args...,
     )
+
+    _check_resampling(resampling, mach, acceleration)
 
     train_args = Tuple(a() for a in mach.args)
     y = train_args[2]
@@ -948,6 +955,9 @@ function evaluate!(
         nothing,
         verbosity,
         repeats,
+        measures,
+        operations,
+        acceleration,
         args...
     )
 end
