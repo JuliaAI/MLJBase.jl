@@ -196,6 +196,10 @@ component is itself `Supervised` and implements the `predict`
 operation.  It is otherwise `Unsupervised` (possibly `Static`) and
 implements `transform`.
 
+In `machine(pipe, X, y, w)`, only the supervised component receives `w`.
+Use `supports_weights(pipe)` and `supports_class_weights(pipe)` to check
+whether that component accepts sample and class weights, respectively.
+
 ### Special operations
 
 If all the `components` are invertible unsupervised models (ie,
@@ -587,6 +591,12 @@ end
 # the pipeline type does not know the precise type of the supervised
 # component, only its `abstract_type`. See comment at top of page.
 
+MMI.supports_weights(pipe::SupervisedPipeline) =
+    MMI.supports_weights(supervised_component(pipe))
+
+MMI.supports_class_weights(pipe::SupervisedPipeline) =
+    MMI.supports_class_weights(supervised_component(pipe))
+
 MMI.supports_training_losses(pipe::SupervisedPipeline) =
     MMI.supports_training_losses(supervised_component(pipe))
 
@@ -606,6 +616,24 @@ MMI.target_in_fit(p::SomePipeline) = any(target_in_fit, components(p))
 MMI.package_name(::Type{<:SomePipeline}) = "MLJBase"
 MMI.load_path(::Type{<:SomePipeline}) = "MLJBase.Pipeline"
 MMI.constructor(::Type{<:SomePipeline}) = Pipeline
+
+# The generic check skips pipelines because their input scitype is unknown.
+# We can still check weights, which `extend` passes only to the supervised component.
+function check(pipe::SupervisedPipeline, level, X, y, w::Source)
+    level >= 1 || return true
+    if w() isa AbstractVector && supports_weights(pipe) === false
+        kind = "per-observation"
+    elseif w() isa AbstractDict && supports_class_weights(pipe) === false
+        kind = "class"
+    else
+        return Base.@invoke check(pipe::Model, level, X, y, w)
+    end
+
+    message = "The supervised component of the pipeline does not support $kind weights."
+    level >= 3 && throw(ArgumentError(message))
+    @warn message
+    return false
+end
 
 # ## Training losses
 
