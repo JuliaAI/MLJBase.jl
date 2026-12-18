@@ -187,6 +187,22 @@ end
     )
 end
 
+@testset "positional constructors (#1085)" begin
+    @test Holdout(0.8) == Holdout(fraction_train=0.8)
+    @test Holdout(0.8, shuffle=true) == Holdout(fraction_train=0.8, shuffle=true)
+    @test Holdout(0.8, rng=123) == Holdout(fraction_train=0.8, rng=123)
+    @test_throws ErrorException Holdout(1.5)
+
+    for S in (CV, StratifiedCV)
+        @test S(5) == S(nfolds=5)
+        @test S(5, shuffle=true) == S(nfolds=5, shuffle=true)
+        @test S(5, rng=123) == S(nfolds=5, rng=123)
+        @test_throws ArgumentError S(1)
+    end
+
+    @test TimeSeriesCV(5) == TimeSeriesCV(nfolds=5)
+end
+
 @testset "checking measure/model compatibility" begin
     model = ConstantRegressor()
     y = rand(rng,4)
