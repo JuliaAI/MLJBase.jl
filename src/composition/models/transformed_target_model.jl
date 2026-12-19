@@ -156,6 +156,7 @@ function TransformedTargetModel(
         model === nothing && throw(ERR_MODEL_UNSPECIFIED)
         atom = model
     end
+    check_ismodel(atom)
     atom isa TTSupported || throw(err_tt_unsupported(atom))
     transformer === nothing && throw(ERR_TRANSFORMER_UNSPECIFIED)
 
