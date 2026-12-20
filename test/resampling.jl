@@ -410,6 +410,50 @@ end
     @test e.measurement[1] ≈ std(y[1:7], corrected=false)
 end
 
+@testset "TestOnly (#976)" begin
+    rows = rand(Int, 100)
+    @test MLJBase.train_test_pairs(TestOnly(), rows) == [(Int[], rows),]
+
+    X, y = make_regression(20)
+    model = Models.DeterministicConstantRegressor()
+    train, test = 1:12, 13:20
+    rms_on(rows) = sqrt(mean((mean(y[train]) .- y[rows]).^2))
+
+    mach = machine(model, X, y)
+    fit!(mach, rows=train, verbosity=0)
+    state = mach.state
+
+    # evaluates on `test` without training again:
+    e = evaluate!(mach, resampling=TestOnly(), rows=test, measure=rms, verbosity=0)
+    @test mach.state == state
+    @test e.measurement[1] ≈ rms_on(test)
+    @test e.train_test_rows == [(Int[], test)]
+
+    # no `rows` means all rows:
+    e = evaluate!(mach, resampling=TestOnly(), measure=rms, verbosity=0)
+    @test mach.state == state
+    @test e.measurement[1] ≈ rms_on(eachindex(y))
+
+    # untrained machine:
+    @test_throws MLJBase.ERR_TEST_ONLY_UNTRAINED evaluate!(
+        machine(model, X, y), resampling=TestOnly(), measure=rms, verbosity=0)
+
+    # `evaluate(model, ...)` always makes an untrained machine:
+    @test_throws MLJBase.ERR_TEST_ONLY_UNTRAINED evaluate(
+        model, X, y, resampling=TestOnly(), measure=rms, verbosity=0)
+
+    # a `Resampler` also starts with an untrained machine:
+    resampler = Resampler(model=model, resampling=TestOnly(), measure=rms)
+    @test_throws MLJBase.ERR_TEST_ONLY_UNTRAINED MLJBase.fit(resampler, 0, X, y)
+
+    # only `CPU1()`:
+    for accel in (CPUThreads(), CPUProcesses())
+        @test_throws MLJBase.ERR_TEST_ONLY_ACCELERATION evaluate!(
+            mach, resampling=TestOnly(), rows=test, measure=rms,
+            acceleration=accel, verbosity=0)
+    end
+end
+
 @testset_accelerated "holdout" accel begin
     x1 = ones(4)
     x2 = ones(4)
