@@ -69,7 +69,7 @@ using OrderedCollections
 using CategoricalArrays
 import DataAPI
 import DataAPI: unwrap, describe
-import InvertedIndices: Not
+import InvertedIndices: Not, InvertedIndex
 import Dates
 
 # Distributed computing
