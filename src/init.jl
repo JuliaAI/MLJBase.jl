@@ -20,24 +20,13 @@ end
 function _register_error_hints()
     isdefined(Base.Experimental, :register_error_hint) || return nothing
     Base.Experimental.register_error_hint(MethodError) do io, exc, argtypes, kwargs
-        first_argtype = if exc.f === evaluate! && !isempty(argtypes)
-            argtypes[1]
-        elseif (
-            isdefined(Core, :kwcall) &&
-            exc.f === Core.kwcall &&
-            length(exc.args) >= 3 &&
-            exc.args[2] === evaluate!
-        )
-            typeof(exc.args[3])
-        else
-            nothing
-        end
-
-        if first_argtype !== nothing && first_argtype <: Union{
-            Model,
-            Pair{String,<:Model},
-            AbstractVector{<:Union{Model,Pair{String,<:Model}}},
-        }
+        if exc.f === evaluate! &&
+            !isempty(argtypes) &&
+            argtypes[1] <: Union{
+                Model,
+                Pair{String,<:Model},
+                AbstractVector{<:Union{Model,Pair{String,<:Model}}},
+            }
             print(
                 io,
                 "\n`evaluate!` is for `Machine` objects (or pairs/vectors of machines). " *

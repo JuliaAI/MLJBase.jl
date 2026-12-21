@@ -1377,6 +1377,15 @@ end
             @test contains(msg, "`evaluate`")
             @test contains(msg, "`evaluate!`")
         end
+
+        err = try
+            evaluate!(123, X, y)
+            nothing
+        catch e
+            e
+        end
+        @test err isa MethodError
+        @test !contains(sprint(showerror, err), "To evaluate a `Model` directly")
     end
 end
 
