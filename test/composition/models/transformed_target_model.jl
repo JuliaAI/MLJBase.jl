@@ -42,6 +42,15 @@ whitener = UnivariateStandardizer()
     @test_throws(MLJBase.err_tt_unsupported(whitener),
                  TransformedTargetModel(whitener, transformer=whitener))
 
+    @test_throws(
+        MLJBase.err_expecting_model(DeterministicConstantRegressor),
+        TransformedTargetModel(DeterministicConstantRegressor, transformer=whitener),
+    )
+    @test_throws(
+        MLJBase.err_expecting_model(123),
+        TransformedTargetModel(model=123, transformer=whitener),
+    )
+
     model = @test_logs((:warn, MLJBase.WARN_IDENTITY_INVERSE),
                        TransformedTargetModel(p_atom, transformer=whitener))
     @test model.inverse == identity
