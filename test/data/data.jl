@@ -273,7 +273,10 @@ end
     @test not_c1 == selectcols(tbl, [:column2, :column3, :column4, :target])
     @test c1_again == [1, 2]
 
-    @test_throws ArgumentError unpack(tbl, DataAPI.Between(:missing_col, :target))
+    @test_throws(
+        MLJBase.err_column_not_found(:missing_col),
+        unpack(tbl, DataAPI.Between(:missing_col, :target)),
+    )
     @test_throws BoundsError unpack(tbl, DataAPI.Between(1, 10))
 end
 

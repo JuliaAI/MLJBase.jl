@@ -210,8 +210,8 @@ without replacement.
 
 Each selector `f` may be:
 - A *predicate*: any callable `f` such that `f(name)` is `true` or `false`
-  for each column `name::Symbol` of `table` (e.g., `==(:z)`, `!=("w")` is not
-  a symbol predicate — use `Not("w")` instead).
+  for each column `name::Symbol` of `table`, e.g., `==(:z)`. Note that `!=("w")` is not
+  a symbol predicate — use `Not("w")` instead.
 - A column name as a `Symbol` or `AbstractString` (e.g., `:z` or `"z"`).
 - An `AbstractVector` of `Symbol`s and/or `AbstractString`s (e.g., `[:x, "y"]`).
 - `DataAPI.Between(first, last)` to select a contiguous range of columns
@@ -264,9 +264,12 @@ specifies the seed of an automatically generated Mersenne twister. If
 `rng` is specified then `shuffle=true` is implicit.
 
 """
+err_column_not_found(col) =
+    ArgumentError("Column `$(Symbol(col))` not found in table.")
+
 function _col_index(col::Union{Symbol,AbstractString}, all_names)
     idx = findfirst(==(Symbol(col)), all_names)
-    idx === nothing && throw(ArgumentError("Column `$(Symbol(col))` not found in table."))
+    idx === nothing && throw(err_column_not_found(col))
     return idx
 end
 function _col_index(col::Integer, all_names)
