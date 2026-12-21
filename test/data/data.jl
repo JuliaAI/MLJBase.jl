@@ -16,7 +16,7 @@ rng = StableRNG(55511)
 import MLJBase
 import MLJBase: decoder, int, classes, partition, unpack, selectcols, matrix,
     CategoricalValue, selectrows, select, table, nrows, restrict,
-    corestrict, complement, transform
+    corestrict, complement, transform, Not, DataAPI
 
 @testset "partition" begin
     train, test = partition(1:100, 0.9)
@@ -227,6 +227,57 @@ end
     @test isempty(w)
     @test unpack(small, ==(:x), ==(:y); shuffle=true, rng=StableRNG(66)) ==
         unpack(small, ==(:x), ==(:y); rng=StableRNG(66))
+
+    # symbols, strings, vectors of these, Not, and Between:
+    tbl = (
+        column1 = [1, 2],
+        column2 = [3, 4],
+        column3 = [5, 6],
+        column4 = [7, 8],
+        target = [9, 10],
+    )
+    v, X2, W2, y2, rest2 = unpack(
+        tbl,
+        "column1",
+        [:column2, :column3],
+        Not("column4"),
+        ==(:target),
+    )
+    @test v == [1, 2]
+    @test X2 == selectcols(tbl, [:column2, :column3])
+    @test W2 == [9, 10] # Not("column4") took remaining :target
+    @test isempty(y2)
+    @test rest2 == [7, 8]
+
+    c1, c23, c45, rest3 = unpack(
+        tbl,
+        :column1,
+        ["column2", :column3],
+        DataAPI.Between("column4", :target),
+    )
+    @test c1 == [1, 2]
+    @test c23 == selectcols(tbl, [:column2, :column3])
+    @test c45 == selectcols(tbl, [:column4, :target])
+    @test isempty(rest3)
+
+    # Between with integer indices, Not(Between(...)), and Not(predicate):
+    mid, rest4 = unpack(tbl, DataAPI.Between(2, 4))
+    @test mid == selectcols(tbl, [:column2, :column3, :column4])
+    @test rest4 == selectcols(tbl, [:column1, :target])
+
+    outer, inner = unpack(tbl, Not(DataAPI.Between(:column2, :column4)))
+    @test outer == selectcols(tbl, [:column1, :target])
+    @test inner == selectcols(tbl, [:column2, :column3, :column4])
+
+    not_c1, c1_again = unpack(tbl, Not(==(:column1)))
+    @test not_c1 == selectcols(tbl, [:column2, :column3, :column4, :target])
+    @test c1_again == [1, 2]
+
+    @test_throws(
+        MLJBase.err_column_not_found(:missing_col),
+        unpack(tbl, DataAPI.Between(:missing_col, :target)),
+    )
+    @test_throws BoundsError unpack(tbl, DataAPI.Between(1, 10))
 end
 
 @testset "restrict and corestrict" begin

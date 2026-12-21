@@ -204,11 +204,19 @@ _partition(X::Tuple, row_partition) =
            coerce_options...)
 
 Horizontally split any Tables.jl compatible `table` into smaller
-tables or vectors by making column selections determined by the
-predicates `f1`, `f2`, ..., `fk`. Selection from the column names is
-without replacement. A *predicate* is any object `f` such that
-`f(name)` is `true` or `false` for each column `name::Symbol` of
-`table`.
+tables or vectors by making column selections determined by
+`f1`, `f2`, ..., `fk`. Selection from the column names is
+without replacement.
+
+Each selector `f` may be:
+- A *predicate*: any callable `f` such that `f(name)` is `true` or `false`
+  for each column `name::Symbol` of `table`, e.g., `==(:z)`. Note that `!=("w")` is not
+  a symbol predicate — use `Not("w")` instead.
+- A column name as a `Symbol` or `AbstractString` (e.g., `:z` or `"z"`).
+- An `AbstractVector` of `Symbol`s and/or `AbstractString`s (e.g., `[:x, "y"]`).
+- `DataAPI.Between(first, last)` to select a contiguous range of columns
+  (with `first` and `last` given as `Symbol`, `AbstractString`, or integer index).
+- `InvertedIndices.Not(selector)` to select the complement of any of the above.
 
 Returns a tuple of tables/vectors with length one greater than the
 number of supplied predicates, with the last component including all
@@ -256,14 +264,37 @@ specifies the seed of an automatically generated Mersenne twister. If
 `rng` is specified then `shuffle=true` is implicit.
 
 """
+err_column_not_found(col) =
+    ArgumentError("Column `$(Symbol(col))` not found in table.")
+
+function _col_index(col::Union{Symbol,AbstractString}, all_names)
+    idx = findfirst(==(Symbol(col)), all_names)
+    idx === nothing && throw(err_column_not_found(col))
+    return idx
+end
+function _col_index(col::Integer, all_names)
+    1 <= col <= length(all_names) || throw(BoundsError(all_names, col))
+    return Int(col)
+end
+
+_unpack_predicate(c, all_names) = c
+_unpack_predicate(c::Symbol, all_names) = ==(c)
+_unpack_predicate(c::AbstractString, all_names) = ==(Symbol(c))
+function _unpack_predicate(c::AbstractVector, all_names)
+    all(x -> x isa Union{Symbol,AbstractString}, c) || return c
+    return in(Set(Symbol.(c)))
+end
+function _unpack_predicate(c::DataAPI.Between, all_names)
+    i1 = _col_index(c.first, all_names)
+    i2 = _col_index(c.last, all_names)
+    return in(Set(all_names[i1:i2]))
+end
+_unpack_predicate(c::InvertedIndex, all_names) = !_unpack_predicate(c.skip, all_names)
+
 function unpack(X, predicates...;
                 wrap_singles=false,
                 shuffle=nothing,
                 rng=nothing, pairs...)
-
-    # add a final predicate to unpack all remaining columns into to
-    # the last return value:
-    predicates = (predicates..., _ -> true)
 
     shuffle, rng = shuffle_and_rng(shuffle, rng)
 
@@ -275,10 +306,18 @@ function unpack(X, predicates...;
         Xfixed = coerce(X, pairs...)
     end
 
-    unpacked = Any[]
-    names_left = schema(Xfixed).names |> collect
+    all_names = schema(Xfixed).names
+    # add a final predicate to unpack all remaining columns into
+    # the last return value:
+    resolved_predicates = (
+        (_unpack_predicate(c, all_names) for c in predicates)...,
+        _ -> true,
+    )
 
-    for c in predicates
+    unpacked = Any[]
+    names_left = collect(all_names)
+
+    for c in resolved_predicates
         names = filter(c, names_left)
         filter!(!in(names), names_left)
         length(names) == 1 && !wrap_singles && (names = names[1])
