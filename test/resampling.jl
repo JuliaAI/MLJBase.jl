@@ -1372,4 +1372,37 @@ end
     @test summary.ConfusionMatrix == performance_evaluation.measurement[4]
 end
 
+@testset "error hint for evaluate!(::Model, ...)" begin
+    if isdefined(Base.Experimental, :register_error_hint)
+        X, y = make_blobs(10, 2)
+        model = ConstantClassifier()
+        for call in (
+            () -> evaluate!(model, X, y),
+            () -> evaluate!(model, X, y; resampling=CV()),
+            () -> evaluate!("const" => model, X, y),
+            () -> evaluate!([model], X, y),
+        )
+            err = try
+                call()
+                nothing
+            catch e
+                e
+            end
+            @test err isa MethodError
+            msg = sprint(showerror, err)
+            @test contains(msg, "`evaluate`")
+            @test contains(msg, "`evaluate!`")
+        end
+
+        err = try
+            evaluate!(123, X, y)
+            nothing
+        catch e
+            e
+        end
+        @test err isa MethodError
+        @test !contains(sprint(showerror, err), "To evaluate a `Model` directly")
+    end
+end
+
 true

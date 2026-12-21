@@ -14,4 +14,24 @@ function __init__()
 
 
     MLJModelInterface.set_interface_mode(MLJModelInterface.FullInterface())
+    _register_error_hints()
+end
+
+function _register_error_hints()
+    isdefined(Base.Experimental, :register_error_hint) || return nothing
+    Base.Experimental.register_error_hint(MethodError) do io, exc, argtypes, kwargs
+        if exc.f === evaluate! &&
+            !isempty(argtypes) &&
+            argtypes[1] <: Union{
+                Model,
+                Pair{String,<:Model},
+                AbstractVector{<:Union{Model,Pair{String,<:Model}}},
+            }
+            print(
+                io,
+                "\n`evaluate!` is for `Machine` objects (or pairs/vectors of machines). " *
+                "To evaluate a `Model` directly, use `evaluate` instead of `evaluate!`.",
+            )
+        end
+    end
 end
