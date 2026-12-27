@@ -16,7 +16,7 @@ rng = StableRNG(55511)
 import MLJBase
 import MLJBase: decoder, int, classes, partition, unpack, selectcols, matrix,
     CategoricalValue, selectrows, select, table, nrows, restrict,
-    corestrict, complement, transform, Not, DataAPI
+    corestrict, complement, transform, Not, Between, DataAPI
 
 @testset "partition" begin
     train, test = partition(1:100, 0.9)
@@ -261,7 +261,7 @@ end
     @test isempty(rest3)
 
     # Between with integer indices, Not(Between(...)), and Not(predicate):
-    mid, rest4 = unpack(tbl, DataAPI.Between(2, 4))
+    mid, rest4 = unpack(tbl, Between(2, 4))
     @test mid == selectcols(tbl, [:column2, :column3, :column4])
     @test rest4 == selectcols(tbl, [:column1, :target])
 
@@ -278,6 +278,8 @@ end
         unpack(tbl, DataAPI.Between(:missing_col, :target)),
     )
     @test_throws BoundsError unpack(tbl, DataAPI.Between(1, 10))
+    @test :Between in names(MLJBase)
+    @test :Not in names(MLJBase)
 end
 
 @testset "restrict and corestrict" begin

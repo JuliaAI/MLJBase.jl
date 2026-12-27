@@ -68,7 +68,7 @@ using DelimitedFiles
 using OrderedCollections
 using CategoricalArrays
 import DataAPI
-import DataAPI: unwrap, describe
+import DataAPI: unwrap, describe, Between
 import InvertedIndices: Not, InvertedIndex
 import Dates
 
@@ -321,8 +321,8 @@ export default_measure
 
 # -------------------------------------------------------------------
 # re-export from Random, StatsBase, Statistics, Distributions,
-# OrderedCollections, CategoricalArrays, InvertedIndices:
+# OrderedCollections, CategoricalArrays, InvertedIndices, DataAPI:
 export pdf, sampler, mode, median, mean, shuffle!, categorical, shuffle,
-   levels, levels!, std, Not, support, logpdf, LittleDict
+   levels, levels!, std, Not, Between, support, logpdf, LittleDict
 
 end # module
