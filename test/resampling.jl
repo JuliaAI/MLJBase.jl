@@ -1405,4 +1405,16 @@ end
     end
 end
 
+@testset "check_ismodel in Resampler" begin
+    @test_throws(
+        MLJBase.err_expecting_model(ConstantClassifier),
+        Resampler(model=ConstantClassifier),
+    )
+    @test_throws(
+        MLJBase.err_expecting_model(123),
+        Resampler(model=123),
+    )
+    @test Resampler() isa Resampler
+end
+
 true

@@ -93,6 +93,7 @@ function Resampler(
     logger=default_logger(),
     compact=false,
 )
+    model === nothing || check_ismodel(model)
     resampler = Resampler(
         model,
         resampling,
