@@ -67,6 +67,42 @@ end
     @test_throws ErrorException transform(m, X)
 end
 
+@testset "error hint for operations on Model" begin
+    if isdefined(Base.Experimental, :register_error_hint)
+        X = rand(4, 2)
+        model = DeterministicConstantRegressor()
+        for op in (
+            predict,
+            predict_mode,
+            predict_mean,
+            predict_median,
+            predict_joint,
+            transform,
+            inverse_transform,
+        )
+            err = try
+                op(model, X)
+                nothing
+            catch e
+                e
+            end
+            @test err isa MethodError
+            msg = sprint(showerror, err)
+            @test contains(msg, "`$(nameof(op))` must be called on a `Machine`")
+            @test contains(msg, "fit!(mach)")
+        end
+
+        err = try
+            predict(123, X)
+            nothing
+        catch e
+            e
+        end
+        @test err isa MethodError
+        @test !contains(sprint(showerror, err), "must be called on a `Machine`")
+    end
+end
+
 end
 
 true
