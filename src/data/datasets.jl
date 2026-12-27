@@ -167,7 +167,8 @@ comma separated file with a header.
 function load_dataset(fname::String, coercions::Tuple)
     fpath = joinpath(DATA_DIR, fname)
     data_raw, data_header = readdlm(fpath, ',', header=true)
-    data_table = MLJBase.table(data_raw; names=Symbol.(vec(data_header)))
+    names = Tuple(Symbol.(vec(data_header)))
+    data_table = NamedTuple{names}(data_raw[:, i] for i in 1:size(data_raw, 2))
     return coerce(data_table, coercions...; tight=true)
 end
 

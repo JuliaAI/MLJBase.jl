@@ -8,6 +8,8 @@ X, y = @load_boston
 @test schema(X).names  == (:Crim, :Zn, :Indus, :NOx, :Rm, :Age,
                            :Dis, :Rad, :Tax, :PTRatio, :Black, :LStat)
 @test scitype(y) <: AbstractVector{Continuous}
+@test y isa Vector{Float64}
+@test all(col -> col isa Vector, values(X))
 
 X, y = @load_ames
 schema(X).names == (:MSSubClass, :MSZoning, :LotFrontage, :LotArea,
@@ -56,6 +58,18 @@ X, y = @load_smarket
 
 X = @load_sunspots
 @test schema(X).names == (:sunspot_number, )
+
+for loader in (
+    load_boston,
+    load_reduced_ames,
+    load_ames,
+    load_iris,
+    load_crabs,
+    load_smarket,
+    load_sunspots,
+)
+    @test !any(col -> col isa SubArray, values(loader()))
+end
 
 end # module
 true
