@@ -196,6 +196,33 @@ _partition(X::Tuple, row_partition) =
 
 # # UNPACK
 
+err_column_not_found(col) =
+    ArgumentError("Column `$(Symbol(col))` not found in table.")
+
+function _col_index(col::Union{Symbol,AbstractString}, all_names)
+    idx = findfirst(==(Symbol(col)), all_names)
+    idx === nothing && throw(err_column_not_found(col))
+    return idx
+end
+function _col_index(col::Integer, all_names)
+    1 <= col <= length(all_names) || throw(BoundsError(all_names, col))
+    return Int(col)
+end
+
+_unpack_predicate(c, all_names) = c
+_unpack_predicate(c::Symbol, all_names) = ==(c)
+_unpack_predicate(c::AbstractString, all_names) = ==(Symbol(c))
+function _unpack_predicate(c::AbstractVector, all_names)
+    all(x -> x isa Union{Symbol,AbstractString}, c) || return c
+    return in(Set(Symbol.(c)))
+end
+function _unpack_predicate(c::DataAPI.Between, all_names)
+    i1 = _col_index(c.first, all_names)
+    i2 = _col_index(c.last, all_names)
+    return in(Set(all_names[i1:i2]))
+end
+_unpack_predicate(c::InvertedIndex, all_names) = !_unpack_predicate(c.skip, all_names)
+
 """
     unpack(table, f1, f2, ... fk;
            wrap_singles=false,
@@ -264,33 +291,6 @@ specifies the seed of an automatically generated Mersenne twister. If
 `rng` is specified then `shuffle=true` is implicit.
 
 """
-err_column_not_found(col) =
-    ArgumentError("Column `$(Symbol(col))` not found in table.")
-
-function _col_index(col::Union{Symbol,AbstractString}, all_names)
-    idx = findfirst(==(Symbol(col)), all_names)
-    idx === nothing && throw(err_column_not_found(col))
-    return idx
-end
-function _col_index(col::Integer, all_names)
-    1 <= col <= length(all_names) || throw(BoundsError(all_names, col))
-    return Int(col)
-end
-
-_unpack_predicate(c, all_names) = c
-_unpack_predicate(c::Symbol, all_names) = ==(c)
-_unpack_predicate(c::AbstractString, all_names) = ==(Symbol(c))
-function _unpack_predicate(c::AbstractVector, all_names)
-    all(x -> x isa Union{Symbol,AbstractString}, c) || return c
-    return in(Set(Symbol.(c)))
-end
-function _unpack_predicate(c::DataAPI.Between, all_names)
-    i1 = _col_index(c.first, all_names)
-    i2 = _col_index(c.last, all_names)
-    return in(Set(all_names[i1:i2]))
-end
-_unpack_predicate(c::InvertedIndex, all_names) = !_unpack_predicate(c.skip, all_names)
-
 function unpack(X, predicates...;
                 wrap_singles=false,
                 shuffle=nothing,
