@@ -128,6 +128,7 @@ end
 
 """
     holdout = Holdout(; fraction_train=0.7, shuffle=nothing, rng=nothing)
+    holdout = Holdout(fraction_train; shuffle=nothing, rng=nothing)
 
 Instantiate a `Holdout` resampling strategy, for use in `evaluate!`, `evaluate` and in
 tuning.
@@ -165,6 +166,8 @@ end
 # Keyword Constructor:
 Holdout(; fraction_train::Float64=0.7, shuffle=nothing, rng=nothing) =
     Holdout(fraction_train, shuffle_and_rng(shuffle, rng)...)
+Holdout(fraction_train::Real; shuffle=nothing, rng=nothing) =
+    Holdout(fraction_train, shuffle_and_rng(shuffle, rng)...)
 
 function train_test_pairs(holdout::Holdout, rows)
 
@@ -179,6 +182,7 @@ end
 
 """
     cv = CV(; nfolds=6,  shuffle=nothing, rng=nothing)
+    cv = CV(nfolds; shuffle=nothing, rng=nothing)
 
 Cross-validation resampling strategy, for use in `evaluate!`,
 `evaluate` and tuning.
@@ -221,6 +225,8 @@ end
 # Constructor with keywords
 CV(; nfolds::Int=6,  shuffle=nothing, rng=nothing) =
     CV(nfolds, shuffle_and_rng(shuffle, rng)...)
+CV(nfolds::Integer; shuffle=nothing, rng=nothing) =
+    CV(nfolds, shuffle_and_rng(shuffle, rng)...)
 
 function train_test_pairs(cv::CV, rows)
 
@@ -258,6 +264,7 @@ end
 # Cross-validation (TimeSeriesCV)
 """
     tscv = TimeSeriesCV(; nfolds=4)
+    tscv = TimeSeriesCV(nfolds)
 
 Cross-validation resampling strategy, for use in `evaluate!`,
 `evaluate` and tuning, when observations are chronological and not
@@ -349,6 +356,7 @@ end
     stratified_cv = StratifiedCV(; nfolds=6,
                                    shuffle=false,
                                    rng=Random.GLOBAL_RNG)
+    stratified_cv = StratifiedCV(nfolds; shuffle=false, rng=Random.GLOBAL_RNG)
 
 Stratified cross-validation resampling strategy, for use in
 `evaluate!`, `evaluate` and in tuning. Applies only to classification
@@ -394,6 +402,8 @@ end
 # Constructor with keywords
 StratifiedCV(; nfolds::Int=6,  shuffle=nothing, rng=nothing) =
        StratifiedCV(nfolds, shuffle_and_rng(shuffle, rng)...)
+StratifiedCV(nfolds::Integer; shuffle=nothing, rng=nothing) =
+    StratifiedCV(nfolds, shuffle_and_rng(shuffle, rng)...)
 
 # Description of the stratified CV algorithm:
 #

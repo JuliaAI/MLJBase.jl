@@ -187,6 +187,22 @@ end
     )
 end
 
+@testset "positional constructors (#1085)" begin
+    @test Holdout(0.8) == Holdout(fraction_train=0.8)
+    @test Holdout(0.8, shuffle=true) == Holdout(fraction_train=0.8, shuffle=true)
+    @test Holdout(0.8, rng=123) == Holdout(fraction_train=0.8, rng=123)
+    @test_throws ErrorException Holdout(1.5)
+
+    for S in (CV, StratifiedCV)
+        @test S(5) == S(nfolds=5)
+        @test S(5, shuffle=true) == S(nfolds=5, shuffle=true)
+        @test S(5, rng=123) == S(nfolds=5, rng=123)
+        @test_throws ArgumentError S(1)
+    end
+
+    @test TimeSeriesCV(5) == TimeSeriesCV(nfolds=5)
+end
+
 @testset "checking measure/model compatibility" begin
     model = ConstantRegressor()
     y = rand(rng,4)
@@ -1354,6 +1370,39 @@ end
     @test Measurements.value(bl) == performance_evaluation.measurement[3]
     @test Measurements.uncertainty(bl) == performance_evaluation.uncertainty_radius_95[3]
     @test summary.ConfusionMatrix == performance_evaluation.measurement[4]
+end
+
+@testset "error hint for evaluate!(::Model, ...)" begin
+    if isdefined(Base.Experimental, :register_error_hint)
+        X, y = make_blobs(10, 2)
+        model = ConstantClassifier()
+        for call in (
+            () -> evaluate!(model, X, y),
+            () -> evaluate!(model, X, y; resampling=CV()),
+            () -> evaluate!("const" => model, X, y),
+            () -> evaluate!([model], X, y),
+        )
+            err = try
+                call()
+                nothing
+            catch e
+                e
+            end
+            @test err isa MethodError
+            msg = sprint(showerror, err)
+            @test contains(msg, "`evaluate`")
+            @test contains(msg, "`evaluate!`")
+        end
+
+        err = try
+            evaluate!(123, X, y)
+            nothing
+        catch e
+            e
+        end
+        @test err isa MethodError
+        @test !contains(sprint(showerror, err), "To evaluate a `Model` directly")
+    end
 end
 
 true
