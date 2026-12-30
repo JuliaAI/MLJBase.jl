@@ -70,6 +70,17 @@ MLJBase.input_scitype(::Type{CounterReg}) =
         @test_throws(ArgumentError, Freezable(static_model))
     end
 
+    @testset "error: model type or non-model" begin
+        @test_throws(
+            MLJBase.err_expecting_model(DeterministicConstantRegressor),
+            Freezable(DeterministicConstantRegressor),
+        )
+        @test_throws(
+            MLJBase.err_expecting_model(123),
+            Freezable(model=123),
+        )
+    end
+
     @testset "error: too many arguments" begin
         @test_throws(
             MLJBase.ERR_FREEZABLE_TOO_MANY_ARGUMENTS,

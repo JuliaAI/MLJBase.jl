@@ -126,6 +126,7 @@ function Freezable(
         model === nothing && throw(ERR_FREEZABLE_MODEL_UNSPECIFIED)
         atom = model
     end
+    check_ismodel(atom)
     atom isa FreezableSupported || throw(err_freezable_unsupported(atom))
 
     abstract_atom = MMI.abstract_type(atom)
